@@ -30,6 +30,14 @@ module Audits1984
       end
     end
 
+    def command_heading(session)
+      case session.reason
+      when /\Arails runner(?: \(via .+?\))?(?:: |\z)/ then "Rails runner"
+      when /\Arails query(?: \(via .+?\))?(?:: |\z)/ then "Rails query"
+      else "Protected access"
+      end
+    end
+
     def highlighted_code_from(commands)
       highlight_code commands.collect(&:statements).collect(&:strip).filter(&:present?).join("\n")
     end
