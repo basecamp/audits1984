@@ -6,6 +6,33 @@ class Audits1984::SessionsControllerTest < ActionDispatch::IntegrationTest
     @token_plaintext = Audits1984::AuditorToken.generate_for(@auditor)
   end
 
+  test "non-interactive commands do not claim protected console access" do
+    session = console1984_sessions(:arithmetic)
+
+    {
+      "rails runner" => "Rails runner",
+      "rails runner: Check queue" => "Rails runner",
+      "rails query (via Codex): Check queue" => "Rails query",
+      "rails runner (via Claude Code): Check queue" => "Rails runner",
+      "rails runner debugging" => "Protected access"
+    }.each do |reason, heading|
+      session.update!(reason: reason)
+      get "/sessions/#{session.id}"
+
+      assert_response :success
+      assert_select "p", text: heading
+    end
+  end
+
+  test "a command-like reason never hides sensitive access" do
+    session = console1984_sessions(:sensitive_printing)
+    session.update!(reason: "rails runner")
+
+    get "/sessions/#{session.id}"
+
+    assert_select "p", text: "Sensitive access *"
+  end
+
   test "GET /sessions returns JSON list of sessions" do
     get "/sessions",
       headers: {
